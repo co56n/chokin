@@ -82,6 +82,8 @@ h1{font-size:18px;text-align:center;margin:0 0 12px}
 .hasbg h1{width:fit-content;margin-inline:auto;padding:6px 16px}
 .hasbg .card,.hasbg .day,.hasbg .wd,.hasbg #month,.hasbg summary,.hasbg #selinfo,.hasbg h1,.hasbg #colors>.sub{text-shadow:0 0 3px var(--card),0 0 6px var(--card),0 0 10px var(--card)}
 .hasbg .card .sub{color:var(--ink)}
+#mode{display:block;margin:0 auto 10px;padding:6px 14px;font-size:12px}
+.rec #money,.rec #unitrow,.rec #note{display:none}
 </style>
 </head>
 <body>
@@ -91,12 +93,13 @@ h1{font-size:18px;text-align:center;margin:0 0 12px}
 <div class="card"><div class="sub" id="mlabel">月の合計</div><div class="big" id="msum">–</div></div>
 <div class="card"><div class="sub" id="ylabel">年の合計</div><div class="big" id="ysum">–</div></div>
 </div>
+<button id="mode">📣 配信記録を見る(金額を隠す)</button>
 <div id="tabs" role="group" aria-label="推しの切り替え"></div>
 <details id="set" style="margin:0 0 12px;text-align:right"><summary class="sub" style="cursor:pointer">⚙ 設定</summary>
 <div class="card" style="margin:8px 0 0;text-align:left">
 <div class="row"><label for="head">一番上のタイトル</label><input class="in" id="head" maxlength="20" placeholder="推し活貯金"></div>
 <div class="row" style="margin-top:8px"><label for="name">推しの名前</label><input class="in" id="name" maxlength="12"></div>
-<div class="row" style="margin-top:8px"><label for="unit">1回の金額(円)</label><input class="in" id="unit" type="number" min="1" max="1000000" step="1" inputmode="numeric"></div>
+<div class="row" id="unitrow" style="margin-top:8px"><label for="unit">1回の金額(円)</label><input class="in" id="unit" type="number" min="1" max="1000000" step="1" inputmode="numeric"></div>
 <div class="row" style="margin-top:10px"><button id="bgpick">🖼 背景画像を選ぶ</button><button id="bgdel" hidden>背景を消す</button></div>
 <input type="file" id="bgfile" accept="image/*" hidden>
 <div class="row" id="blurrow" style="margin-top:8px" hidden><label for="blur">背景のぼかし</label><input id="blur" type="range" min="0" max="16" step="1"></div>
@@ -123,18 +126,18 @@ h1{font-size:18px;text-align:center;margin:0 0 12px}
 <input type="file" id="file" accept="image/*" hidden>
 <div id="thumbs"></div>
 </div></div>
-<div class="card row">
+<div class="card row" id="money">
 <div><div class="sub">まだ移していない(タップで直せます)</div><div class="big">¥<input id="un" type="number" min="0" max="100000000" step="1" inputmode="numeric" aria-label="まだ移していない金額" disabled></div><button id="auto" class="sub" hidden>自動の金額に戻す</button></div>
 <div><button id="move" disabled>移した</button><br><button id="undo" class="sub" hidden>元に戻す</button></div>
 </div>
 <div id="colors"><span class="sub">色</span><label id="own">🎨 自分で色を作る<input type="color" id="custom" value="#a9dcfa"></label></div>
-<p class="sub">記録と画像は、この端末のブラウザの中だけに保存されます。ブラウザのデータを消すと記録も消え、元に戻せません。金額を変えると過去の合計も変わります。</p>
+<p class="sub" id="note">記録と画像は、この端末のブラウザの中だけに保存されます。ブラウザのデータを消すと記録も消え、元に戻せません。金額を変えると過去の合計も変わります。</p>
 <p class="sub" id="msg" role="status"></p>
 <script>
 let U=1000;
 const $=i=>document.getElementById(i),yen=v=>'¥'+v.toLocaleString('ja-JP');
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let today=key(new Date()),sel=today,view=new Date(),days={},db=null,ready=false,busy=false,armed=false,drop='',shown='',undo=null,open=false,head='',cur=0,list=[{name:'推し1',days:{},unit:1000,color:''}];
+let today=key(new Date()),sel=today,view=new Date(),days={},db=null,ready=false,busy=false,armed=false,drop='',shown='',undo=null,open=false,head='',rec=false,cur=0,list=[{name:'推し1',days:{},unit:1000,color:''}];
 const mix=(h,t,r)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-r)+t*r).toString(16).padStart(2,'0')).join('');
 function theme(c){
  if(!/^#[0-9a-f]{6}$/i.test(c))return;
@@ -174,7 +177,10 @@ function draw(){
  $('sheet').hidden=!open;
  $('dayname').textContent=(+sel.slice(5,7))+'月'+(+sel.slice(8))+'日';
  $('quick').disabled=!ready||busy;
- $('h1t').textContent=head||'推し活貯金';
+ const nm=list[cur].name;
+ document.documentElement.classList.toggle('rec',rec);
+ $('h1t').textContent=rec?(/^推し\d+$/.test(nm)?'推し':nm)+'の配信記録':head||'推し活貯金';
+ $('mode').textContent=rec?'💰 貯金の表示にもどる':'📣 配信記録を見る(金額を隠す)';
  if(document.activeElement!==$('head'))$('head').value=head;
  const tabs=$('tabs');tabs.textContent='';
  list.forEach((p,i)=>{
@@ -187,7 +193,7 @@ function draw(){
  $('rm').hidden=list.length<2;$('rm').disabled=busy;
  if(drop!=='oshi')$('rm').textContent='この推しを削除';
  const y=view.getFullYear(),m=view.getMonth();
- $('mlabel').textContent=(m+1)+'月の合計';$('ylabel').textContent=y+'年の合計';
+ $('mlabel').textContent=(m+1)+(rec?'月の配信':'月の合計');$('ylabel').textContent=y+(rec?'年の配信':'年の合計');
  $('month').textContent=y+'年'+(m+1)+'月';
  const cal=$('cal'),strip=$('strip'),pos=strip.scrollLeft;cal.textContent='';strip.textContent='';
  for(let i=0;i<new Date(y,m,1).getDay();i++)cal.append(document.createElement('span'));
@@ -224,7 +230,7 @@ function draw(){
  const label=+sel.slice(5,7)+'/'+ +sel.slice(8),n=days[sel]?.n||0;
  $('selinfo').textContent=label+'の配信:'+n+'回';
  if(ready){
-  $('msum').textContent=yen(ms*U);$('ysum').textContent=yen(ys*U);if(document.activeElement!==$('un'))$('un').value=Math.max(0,un*U+(list[cur].adj||0));
+  $('msum').textContent=rec?ms+'回':yen(ms*U);$('ysum').textContent=rec?ys+'回':yen(ys*U);if(document.activeElement!==$('un'))$('un').value=Math.max(0,un*U+(list[cur].adj||0));
   $('add').textContent='この日の配信あった ♥';
  }
  $('add').disabled=!ready||busy;
@@ -342,6 +348,8 @@ $('un').onchange=()=>{
  $('un').blur();draw();
 };
 $('auto').onclick=()=>{undo=null;list[cur].adj=0;armed=false;persist();draw()};
+try{rec=localStorage.getItem('rec')==='1'}catch(e){}
+$('mode').onclick=()=>{rec=!rec;try{localStorage.setItem('rec',rec?'1':'0')}catch(e){}draw()};
 $('prev').onclick=()=>move(-1);
 $('next').onclick=()=>move(1);
 document.addEventListener('visibilitychange',()=>{const t=key(new Date());if(t!==today){if(sel===today){sel=t;view=new Date()}today=t;draw()}});
