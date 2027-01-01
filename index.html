@@ -169,6 +169,13 @@ h1{cursor:pointer}
 #h1t::after{content:" ▾";font-size:11px}
 #modes{display:none}
 #modes.show{display:flex}
+/* breathing room at the top */
+body{padding-top:calc(22px + env(safe-area-inset-top))}
+h1{margin-bottom:16px}
+.totals{margin-bottom:14px}
+.totals .card{padding:8px}
+#modes{margin-bottom:12px}
+#week{margin-top:10px!important;margin-bottom:4px!important}
 </style>
 </head>
 <body>
@@ -182,6 +189,9 @@ h1{cursor:pointer}
 <details id="kfw"><summary id="kfs">表示を選ぶ ▾</summary>
 <div id="kf" role="group" aria-label="表示する配信"><button data-k="all">合計</button><button data-k="o" class="ko">公式</button><button data-k="p" class="kp">個人</button><button data-k="c" class="kc">コラボ</button></div></details>
 <div id="tabs" role="group" aria-label="推しの切り替え"></div>
+<div class="row"><button id="prev" aria-label="前へ">◀</button><button id="month" aria-label="年月を選ぶ"></button><button id="next" aria-label="次へ">▶</button></div>
+<div class="grid" id="week" style="margin:10px 0 4px"><span class="wd">日</span><span class="wd">月</span><span class="wd">火</span><span class="wd">水</span><span class="wd">木</span><span class="wd">金</span><span class="wd">土</span></div>
+<div class="grid" id="cal"></div>
 <details id="set" style="margin:0 0 12px;text-align:right"><summary class="sub" style="cursor:pointer">⚙ 設定</summary>
 <div class="card" style="margin:8px 0 0;text-align:left">
 <div class="row"><label for="head">一番上のタイトル</label><input class="in" id="head" maxlength="20" placeholder="推し活貯金"></div>
@@ -202,9 +212,6 @@ h1{cursor:pointer}
 <div id="colors"><span class="sub">色</span><label id="own">🎨 自分で色を作る<input type="color" id="custom" value="#a9dcfa"></label></div>
 <p class="sub" id="note">記録と画像は、この端末のブラウザの中だけに保存されます。ブラウザのデータを消すと記録も消え、元に戻せません。金額を変えると過去の合計も変わります。</p>
 </div></details>
-<div class="row"><button id="prev" aria-label="前へ">◀</button><button id="month" aria-label="年月を選ぶ"></button><button id="next" aria-label="次へ">▶</button></div>
-<div class="grid" id="week" style="margin:10px 0 4px"><span class="wd">日</span><span class="wd">月</span><span class="wd">火</span><span class="wd">水</span><span class="wd">木</span><span class="wd">金</span><span class="wd">土</span></div>
-<div class="grid" id="cal"></div>
 <button id="quick" class="main" disabled>今日の配信あった ♥</button>
 <div id="picker" hidden><div id="pbox" role="dialog" aria-modal="true" aria-label="年月を選ぶ">
 <div class="row"><button id="py0" aria-label="前の年">◀</button><strong id="pyear"></strong><button id="py1" aria-label="次の年">▶</button></div>
@@ -281,10 +288,15 @@ function paint(){
 }
 function fit(){
  const cal=$('cal'),weeks=Math.ceil((new Date(view.getFullYear(),view.getMonth(),1).getDay()+new Date(view.getFullYear(),view.getMonth()+1,0).getDate())/7);
- const top=cal.getBoundingClientRect().top+scrollY,h=Math.floor((innerHeight-top-8)/weeks)-2;
- cal.style.setProperty('--cell',Math.max(44,Math.min(100,h))+'px');
+ const top=cal.getBoundingClientRect().top+scrollY,h=Math.floor((innerHeight-top-26)/weeks)-2;
+ cal.style.setProperty('--cell',Math.max(44,Math.min(86,h))+'px');
+ // settings and the money card start below the first screen, so a screenshot shows only the month
+ const set=$('set');set.style.removeProperty('margin-top');
+ const y=set.getBoundingClientRect().top+scrollY;
+ if(y<innerHeight+40)set.style.setProperty('margin-top',(parseFloat(getComputedStyle(set).marginTop)+innerHeight+40-y)+'px','important');
 }
 addEventListener('resize',fit);
+$('set').addEventListener('toggle',fit);
 function draw(){
  paint();
  $('bgpick').disabled=!ready||busy;
